@@ -81,8 +81,8 @@ let storedCumulative = null, storedOriginalCells = null, storedSessionLabels = n
 let activeOverlay = localStorage.getItem('smelo_overlay') || (localStorage.getItem('smelo_turnover') === '1' ? 'turnover' : '');
 // Reset is an independent mode (re-bases the main lines), not a right-axis overlay.
 if (activeOverlay === 'reset') activeOverlay = '';
-let resetBaseline = localStorage.getItem('smelo_reset') === '1';
-let rangeMode = 'all';
+let resetBaseline = localStorage.getItem('smelo_reset') !== '0';  // on by default
+let rangeMode = 'thisyear';  // default: the current calendar year
 const RANGE_MONTHS = { quarter: 3, half: 6, year: 12 };
 let rawAllRowsWithDate = null, rawHeaders = null;
 let maxPlayerDisplayName = '';
@@ -174,7 +174,19 @@ function processAndRender() {
 
     let cutoffIndex = 0;
     const rangeMonths = RANGE_MONTHS[rangeMode];
-    if (rangeMonths) {
+    let endIndex = allRowsWithDate.length;
+    const pastYear = /^y(\d{4})$/.exec(rangeMode);
+    if (pastYear) {
+        const y = Number(pastYear[1]);
+        cutoffIndex = Math.max(allRowsWithDate.findIndex(x => x.date && x.date.getFullYear() >= y), 0);
+        const next = allRowsWithDate.findIndex(x => x.date && x.date.getFullYear() > y);
+        if (next >= 0) endIndex = next;
+    } else if (rangeMode === 'thisyear') {
+        const yearStart = new Date(new Date().getFullYear(), 0, 1);
+        cutoffIndex = allRowsWithDate.findIndex(x => x.date && x.date >= yearStart);
+        // No session yet this year: show just the latest one rather than the whole history.
+        if (cutoffIndex < 0) cutoffIndex = Math.max(allRowsWithDate.length - 1, 0);
+    } else if (rangeMonths) {
         const cutoffDate = new Date();
         cutoffDate.setMonth(cutoffDate.getMonth() - rangeMonths);
         for (let i = 0; i < allRowsWithDate.length; i++) {
@@ -182,9 +194,9 @@ function processAndRender() {
         }
     }
 
-    const rows = allRowsWithDate.slice(cutoffIndex);
-    const cumulative = allCumulative.map(arr => arr.slice(cutoffIndex));
-    const originalCells = allOriginalCells.slice(cutoffIndex);
+    const rows = allRowsWithDate.slice(cutoffIndex, endIndex);
+    const cumulative = allCumulative.map(arr => arr.slice(cutoffIndex, endIndex));
+    const originalCells = allOriginalCells.slice(cutoffIndex, endIndex);
 
     cumulative.forEach((arr, ci) => {
         let lastIdx = -1;
@@ -277,6 +289,23 @@ function processAndRender() {
 }
 
 function syncRangeUI() {
+    const thisYear = new Date().getFullYear();
+    const cur = document.querySelector('#rangeMenu [data-range="thisyear"]');
+    cur.textContent = String(thisYear);
+    // One entry per earlier year that has sessions, newest first, right after the current year.
+    if (rawAllRowsWithDate && !document.querySelector("#rangeMenu [data-range^=\"y2\"]")) {
+        const years = [...new Set(rawAllRowsWithDate.filter(x => x.date).map(x => x.date.getFullYear()))]
+            .filter(y => y < thisYear).sort((a, b) => b - a);
+        let after = cur;
+        years.forEach(y => {
+            const el = document.createElement('div');
+            el.className = 'filter-menu-item';
+            el.dataset.range = 'y' + y;
+            el.textContent = String(y);
+            after.after(el);
+            after = el;
+        });
+    }
     const items = document.querySelectorAll('#rangeMenu [data-range]');
     items.forEach(it => it.classList.toggle('selected', it.dataset.range === rangeMode));
     const current = document.querySelector(`#rangeMenu [data-range="${rangeMode}"]`);
@@ -288,15 +317,15 @@ function syncRangeUI() {
     const wrap = document.getElementById('rangeWrap');
     btn.addEventListener('click', () => { menu.style.display = menu.style.display === 'none' ? '' : 'none'; });
     document.addEventListener('click', e => { if (!wrap.contains(e.target)) menu.style.display = 'none'; });
-    menu.querySelectorAll('[data-range]').forEach(it => {
-        it.addEventListener('click', () => {
-            menu.style.display = 'none';
-            if (rangeMode === it.dataset.range) return;
-            rangeMode = it.dataset.range;
-            syncRangeUI();
-            sliderIdx = -1; // auto-select the last shown node for the new range
-            processAndRender();
-        });
+    menu.addEventListener('click', e => {
+        const it = e.target.closest('[data-range]');
+        if (!it) return;
+        menu.style.display = 'none';
+        if (rangeMode === it.dataset.range) return;
+        rangeMode = it.dataset.range;
+        syncRangeUI();
+        sliderIdx = -1; // auto-select the last shown node for the new range
+        processAndRender();
     });
 })();
 function syncOverlayNote() {
