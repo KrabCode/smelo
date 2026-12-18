@@ -37,6 +37,11 @@ const turnajeResults = [
     { name: 'Humr', points: 2 },
     { name: 'Dima', points: 1 },
   ] },
+  { id: 7, results: [
+    { name: 'Dima', points: 3 },
+    { name: 'Renda', points: 2 },
+    { name: 'Michal', points: 1 },
+  ] },
 ];
 
 function renderTurnajeResults() {
