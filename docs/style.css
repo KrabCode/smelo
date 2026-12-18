@@ -311,7 +311,7 @@ img { border-radius: 16px; }
    base #resultsLayout/#chartWindow/#sessionDetails rules to win the cascade. */
 @media (max-width: 760px) {
     #resultsLayout { flex-direction: column; }
-    #sessionDetails { flex-basis: auto; width: 100%; max-width: none; max-height: 320px; }
+    #sessionDetails { flex-basis: auto; width: fit-content; max-height: 320px; }
 }
 
 /* === Stats table === */
