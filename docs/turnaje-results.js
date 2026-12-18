@@ -1,4 +1,5 @@
 // Manual tournament results. Newest tournament has the highest id.
+// Entries without points are listed in placement order (array order).
 // TODO: move this data to Firebase once the turnaj system tracks final results itself.
 const turnajeResults = [
   { id: 1, results: [
@@ -38,9 +39,9 @@ const turnajeResults = [
     { name: 'Dima', points: 1 },
   ] },
   { id: 7, results: [
-    { name: 'Dima', points: 3 },
-    { name: 'Renda', points: 2 },
-    { name: 'Michal', points: 1 },
+    { name: 'Dima' },
+    { name: 'Renda' },
+    { name: 'Michal' },
   ] },
 ];
 
@@ -53,10 +54,10 @@ function renderTurnajeResults() {
   const medals = { 1: '🥇', 2: '🥈' };
 
   container.innerHTML = sorted.map(function(turnaj, turnajIndex) {
-    const results = [...turnaj.results].sort((a, b) => b.points - a.points);
+    const results = [...turnaj.results].sort((a, b) => (b.points || 0) - (a.points || 0));
     let rank = 0;
     const rows = results.map(function(entry, i) {
-      if (i === 0 || entry.points !== results[i - 1].points) rank++;
+      if (i === 0 || entry.points == null || entry.points !== results[i - 1].points) rank++;
       entry.rank = rank;
       const rankLabel = medals[rank] || (rank + '.');
       const valueHtml = entry.money != null ?
@@ -64,7 +65,7 @@ function renderTurnajeResults() {
           '<span class="turnaj-money">' + entry.money + ' Kč</span>' +
           '<span class="turnaj-points secondary">' + entry.points + '</span>' +
         '</span>' :
-        '<span class="turnaj-points">' + entry.points + '</span>';
+        (entry.points != null ? '<span class="turnaj-points">' + entry.points + '</span>' : '');
       return '<div class="turnaj-row rank-' + rank + '">' +
         '<span class="turnaj-rank">' + rankLabel + '</span>' +
         '<span class="turnaj-name">' + entry.name + '</span>' +
