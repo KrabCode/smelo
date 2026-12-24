@@ -19,6 +19,7 @@ const playerListCount = document.getElementById('playerListCount');
 
 let knownPlayers = [];
 let playerTotals = {};
+let playerLastDates = {};
 let ghostMatch = null;
 let matchList = [];
 let matchIndex = 0;
@@ -69,15 +70,12 @@ function saveDraft() {
 function loadDraft() {
     try {
         const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
-        if (!d) return false;
+        if (!d) return;
         if (d.date) sessionDate.value = d.date;
-        if (d.entries && d.entries.length > 0) {
-            entriesContainer.innerHTML = '';
-            d.entries.forEach(({ name, invest, withdraw }) => createEntry(name, invest || '', withdraw || ''));
-            return true;
-        }
+        (d.entries || [])
+            .filter(({ name, invest, withdraw }) => name || invest || withdraw)
+            .forEach(({ name, invest, withdraw }) => createEntry(name, invest || '', withdraw || ''));
     } catch(e) {}
-    return false;
 }
 
 function clearDraft() {
@@ -106,6 +104,17 @@ function fetchPlayers() {
             knownPlayers.forEach(name => {
                 const val = parseFloat(totalsRow[colIndex[name]]);
                 playerTotals[name] = isNaN(val) ? 0 : val;
+            });
+
+            // Rows are chronological, so the last filled cell wins (0 = played and broke even)
+            playerLastDates = {};
+            lines.slice(2).forEach(line => {
+                const row = line.split(',');
+                const date = (row[1] || '').trim();
+                if (!date) return;
+                knownPlayers.forEach(name => {
+                    if ((row[colIndex[name]] || '').trim() !== '') playerLastDates[name] = date;
+                });
             });
 
             populatePlayerList();
@@ -193,6 +202,7 @@ function renderDropdown() {
         return '<li class="search-dropdown-item' + (i === matchIndex ? ' active' : '') +
             (used.has(name) ? ' used' : '') + '" data-index="' + i + '">' +
             '<span>' + name.replace(/</g, '&lt;') + '</span>' +
+            '<span class="search-dropdown-date">' + (playerLastDates[name] || '').replace(/</g, '&lt;') + '</span>' +
             '<span class="player-list-total ' + cls + '">' + totalStr + '</span></li>';
     }).join('');
     searchDropdown.classList.add('open');
@@ -356,7 +366,6 @@ function createEntry(name, invest, withdraw) {
         updateChipStates();
         updateSum();
         saveDraft();
-        if (entriesContainer.children.length === 0) addEntry();
     });
     div.querySelector('.drag-handle').addEventListener('pointerdown', (e) => startRowDrag(e, div));
     div.querySelector('.entry-name').addEventListener('input', () => { updateChipStates(); saveDraft(); });
@@ -444,7 +453,7 @@ form.addEventListener('submit', async (e) => {
             setStatus('Záznam přidán.', false);
             clearDraft();
             entriesContainer.innerHTML = '';
-            addEntry();
+            playerSearch.focus();
             updateChipStates();
             updateSum();
         } else {
@@ -464,7 +473,7 @@ function setStatus(msg, isError) {
 sessionDate.value = new Date().toISOString().slice(0, 10);
 loadSettings();
 updateSettingsWarning();
-if (!loadDraft()) addEntry();
+loadDraft();
 updateChipStates();
 updateSum();
 fetchPlayers();

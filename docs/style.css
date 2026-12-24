@@ -601,6 +601,8 @@ a.card { color: var(--text); text-decoration: none; }
 }
 .search-dropdown-item.active, .search-dropdown-item:hover { background: #2a2a2a; }
 .search-dropdown-item.used { opacity: 0.4; }
+.search-dropdown-date { margin-left: auto; color: #777; font-size: 0.85em; white-space: nowrap; }
+.search-dropdown-item .player-list-total { min-width: 56px; text-align: right; }
 .sum-display { text-align: right; font-size: 0.9em; color: #888; min-height: 1.4em; margin-bottom: 4px; }
 .sum-display.sum-nonzero { color: #f87171; }
 .entry { display: flex; gap: 6px; align-items: end; margin-bottom: 8px; }
