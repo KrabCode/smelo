@@ -1,0 +1,38 @@
+{
+  "format": "smelo-tournament",
+  "version": 1,
+  "name": "Sit&Go 500",
+  "config": {
+    "buyInAmount": 500,
+    "startingStack": 1000,
+    "bonusAmount": 0,
+    "bountyAmount": 0,
+    "addonAmount": 0,
+    "addonChips": 0,
+    "organizerFee": 0,
+    "levelDuration": 10,
+    "anteMult": 0
+  },
+  "blinds": [
+    [5, 10],
+    [10, 20],
+    [15, 30],
+    [20, 40],
+    [30, 60],
+    [50, 100],
+    [75, 150],
+    [100, 200],
+    [150, 300],
+    [200, 400],
+    [300, 600],
+    [400, 800],
+    [500, 1000],
+    [600, 1200]
+  ],
+  "breaks": [],
+  "payouts": [50, 30, 20],
+  "notes": [
+    "Sit & Go bez re-buy – kdo vypadne, končí",
+    "Nepřítomným hráčům se automaticky platí blindy a foldují karty"
+  ]
+}

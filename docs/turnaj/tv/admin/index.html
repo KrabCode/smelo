@@ -251,6 +251,13 @@
                     <input type="text" id="profile-name" data-i18n-placeholder="profiles.namePlaceholder" placeholder="Název profilu…" maxlength="40">
                     <button class="btn" id="btn-profile-save" data-i18n="profiles.save">Uložit jako profil</button>
                 </div>
+                <small class="hint" data-i18n="tpl.hint">Šablona je soubor .json s nastavením turnaje. Co v souboru chybí, zůstane beze změny.</small>
+                <div class="btn-row">
+                    <button class="btn" id="btn-template-import" data-i18n="tpl.import">Nahrát šablonu</button>
+                    <button class="btn" id="btn-template-export" data-i18n="tpl.export">Stáhnout šablonu</button>
+                    <input type="file" id="template-file" accept=".json,application/json" hidden>
+                    <span class="save-status" id="template-status"></span>
+                </div>
             </div>
         </div>
 

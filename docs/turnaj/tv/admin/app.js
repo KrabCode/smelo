@@ -1,4 +1,5 @@
 import * as i18n from './i18n.js';
+import { parseTemplate, buildTemplate, stringifyTemplate } from './template.js';
 
 // ─── Firebase Init ──────────────────────────────────────────
 firebase.initializeApp({
@@ -1273,12 +1274,13 @@ tournamentRef.on('value', (snap) => {
 
 // Config auto-save
 function saveConfig() {
+    const bonusAmount = parseInt(document.getElementById('cfg-bonus').value);
     const config = {
         startingStack: parseInt(document.getElementById('cfg-stack').value) || 5000,
         levelDuration: parseInt(document.getElementById('cfg-level-dur').value) || 20,
         maxLevels: parseInt(document.getElementById('cfg-max-levels').value) || 12,
         startTime: document.getElementById('cfg-start-time-est').value || '19:00',
-        bonusAmount: parseInt(document.getElementById('cfg-bonus').value) || 5000,
+        bonusAmount: isNaN(bonusAmount) ? 5000 : bonusAmount,
         buyInAmount: parseInt(document.getElementById('cfg-buyin-amount').value) || 400,
         bountyAmount: parseInt(document.getElementById('cfg-bounty-amount').value) || 0,
         addonChips: parseInt(document.getElementById('cfg-addon-chips').value) || 0,
@@ -1892,6 +1894,26 @@ document.getElementById('btn-profile-save').addEventListener('click', () => {
     });
 });
 
+// extra = further tournament/ children to write in the same update
+function applySettings(config, blindOverrides, breaks, extra) {
+    T.config = config;
+    T.blindOverrides = blindOverrides;
+    T.breaks = breaks;
+    const totalChips = recalcTotalChips();
+    const structure = calculateBlinds(config, totalChips, -1);
+    applyOverrides(structure, blindOverrides);
+    const p = tournamentRef.update({
+        'config': config,
+        'blindOverrides': blindOverrides,
+        'breaks': breaks,
+        'blindStructure': structure,
+        'players/totalChips': totalChips,
+        ...extra
+    });
+    render();
+    return p;
+}
+
 document.getElementById('btn-profile-load').addEventListener('click', () => {
     const sel = document.getElementById('profile-select');
     const key = sel.value;
@@ -1899,22 +1921,7 @@ document.getElementById('btn-profile-load').addEventListener('click', () => {
     const profile = T.profiles[key];
     if (!confirm(i18n.t('profiles.confirmLoad', { name: profile.name || key }))) return;
     const config = { ...DEFAULTS.config, ...(profile.config || {}) };
-    const blindOverrides = profile.blindOverrides || {};
-    const breaks = profile.breaks || [];
-    T.config = config;
-    T.blindOverrides = blindOverrides;
-    T.breaks = breaks;
-    const totalChips = recalcTotalChips();
-    const structure = calculateBlinds(config, totalChips, -1);
-    applyOverrides(structure, blindOverrides);
-    tournamentRef.update({
-        'config': config,
-        'blindOverrides': blindOverrides,
-        'breaks': breaks,
-        'blindStructure': structure,
-        'players/totalChips': totalChips
-    });
-    render();
+    applySettings(config, profile.blindOverrides || {}, profile.breaks || []);
 });
 
 document.getElementById('btn-profile-delete').addEventListener('click', () => {
@@ -1924,6 +1931,92 @@ document.getElementById('btn-profile-delete').addEventListener('click', () => {
     if (!confirm(i18n.t('profiles.confirmDelete', { name: T.profiles[key].name || key }))) return;
     tournamentRef.child('profiles/' + key).remove();
     sel.value = '';
+});
+
+// ─── Template Files ─────────────────────────────────────────
+function currentBlinds() {
+    return (T.blindStructure || []).filter(s => !s.isBreak).map(s => [s.small, s.big]);
+}
+
+function describeTemplate(tpl) {
+    const config = { ...T.config, ...tpl.config };
+    const blinds = tpl.blinds || currentBlinds();
+    const breaks = tpl.breaks || getBreaks().filter(b => b.afterLevel < blinds.length);
+    const minutes = blinds.length * config.levelDuration + breaks.reduce((s, b) => s + b.duration, 0);
+    const lines = [
+        i18n.t('tpl.sum.buyin', { price: config.buyInAmount, chips: config.startingStack, bonus: config.bonusAmount })
+    ];
+    if (blinds.length) {
+        lines.push(i18n.t('tpl.sum.levels', {
+            count: blinds.length,
+            duration: config.levelDuration,
+            first: blinds[0].join('/'),
+            last: blinds[blinds.length - 1].join('/')
+        }));
+    }
+    lines.push(i18n.t('tpl.sum.breaks', {
+        list: breaks.map(b => b.afterLevel + ' (' + b.duration + ' min)').join(', ') || '—'
+    }));
+    lines.push(i18n.t('tpl.sum.length', { time: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') }));
+    return lines.join('\n');
+}
+
+document.getElementById('btn-template-import').addEventListener('click', () => {
+    document.getElementById('template-file').click();
+});
+
+document.getElementById('template-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    e.target.value = '';
+
+    const { template, errors } = parseTemplate(text, currentBlinds().length);
+    if (errors.length) {
+        alert(i18n.t('tpl.invalid') + '\n\n' + errors.map(x => '• ' + i18n.t(x.key, x.params)).join('\n'));
+        return;
+    }
+
+    const name = template.name || file.name.replace(/\.json$/i, '');
+    const warning = T.state.status === 'running' ? '\n\n' + i18n.t('tpl.warnRunning') : '';
+    if (!confirm(i18n.t('tpl.confirm', { name }) + '\n\n' + describeTemplate(template) + warning)) return;
+
+    const config = { ...T.config, ...template.config };
+    let blindOverrides = T.blindOverrides;
+    if (template.blinds) {
+        // Every level is stored, so the structure never depends on automatic doubling
+        config.maxLevels = template.blinds.length;
+        blindOverrides = {};
+        template.blinds.forEach(([small, big], i) => { blindOverrides[i + 1] = { small, big }; });
+    }
+    const extra = {};
+    if (template.payouts !== undefined) extra.payoutConfig = template.payouts;
+    if (template.notes) extra.notes = template.notes;
+    if (template.rules) extra.rules = template.rules;
+
+    const p = applySettings(config, blindOverrides, template.breaks || T.breaks, extra);
+    showSaveStatus(document.getElementById('template-status'), p);
+    document.getElementById('profile-name').value = name.slice(0, 40);
+});
+
+document.getElementById('btn-template-export').addEventListener('click', () => {
+    const tpl = buildTemplate({
+        name: document.getElementById('profile-name').value.trim(),
+        config: T.config,
+        blindStructure: T.blindStructure || [],
+        breaks: getBreaks(),
+        payoutConfig: T.payoutConfig,
+        notes: T.notes || [],
+        rules: getRules()
+    });
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const url = URL.createObjectURL(new Blob([stringifyTemplate(tpl)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'turnaj-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 // ─── Guard Toggles ──────────────────────────────────────────

@@ -67,6 +67,9 @@ Tournament state lives under a single `tournament/` ref with children: `config`,
 
 Legacy data (breaks generated from `config.levelsPerBreak` with `breakMessages`/`breakLabels` keyed by structure index) is migrated to `breaks` once, on the first admin load — see `legacyBreaks()`.
 
+### Template files
+Tournament settings can be uploaded from / downloaded to a JSON file in the admin's "Profily turnaje" card. The format is specified in `tournament_templates/SPEC.md`; ready-made templates live next to it. **Read the spec before writing or brainstorming a template.** Parsing, validation and export are in `tv/admin/template.js` — when adding a config field, update `CONFIG_FIELDS` there and the spec.
+
 ### Prize pool calculation (appears in multiple places!)
 The prize pool formula is: `totalBuys * buyInAmount + addons * addonPrice - organizerFee`
 

@@ -1,0 +1,36 @@
+{
+  "format": "smelo-tournament",
+  "version": 1,
+  "name": "Výchozí",
+  "config": {
+    "buyInAmount": 400,
+    "startingStack": 5000,
+    "bonusAmount": 5000,
+    "bountyAmount": 0,
+    "addonAmount": 0,
+    "addonChips": 0,
+    "organizerFee": 0,
+    "levelDuration": 20,
+    "anteMult": 0,
+    "startTime": "19:00",
+    "waitingMessage": "Orientační začátek"
+  },
+  "blinds": [
+    [5, 10],
+    [10, 20],
+    [20, 40],
+    [40, 80],
+    [80, 160],
+    [160, 320],
+    [320, 640],
+    [640, 1280],
+    [1280, 2560],
+    [2560, 5120],
+    [5120, 10240],
+    [10240, 20480]
+  ],
+  "breaks": [
+    { "afterLevel": 4, "duration": 15, "label": "Konec re-buy", "message": "Poslední možnost re-buy!" }
+  ],
+  "payouts": null
+}
