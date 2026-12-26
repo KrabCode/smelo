@@ -1864,7 +1864,8 @@ function renderProfiles() {
     if (!sel) return;
     const prev = sel.value;
     const keys = Object.keys(T.profiles || {});
-    keys.sort((a, b) => (T.profiles[a].name || a).localeCompare(T.profiles[b].name || b, 'cs'));
+    keys.sort((a, b) => (T.profiles[b].savedAt || 0) - (T.profiles[a].savedAt || 0) ||
+        (T.profiles[a].name || a).localeCompare(T.profiles[b].name || b, 'cs'));
     sel.innerHTML = '<option value="">' + i18n.t('profiles.none') + '</option>' +
         keys.map(k => '<option value="' + k.replace(/"/g, '&quot;') + '">' +
             (T.profiles[k].name || k).replace(/</g, '&lt;') + formatProfileDate(T.profiles[k].savedAt) + '</option>').join('');
