@@ -43,6 +43,11 @@ const turnajeResults = [
     { name: 'Renda' },
     { name: 'Michal' },
   ] },
+  { id: 8, results: [
+    { name: 'Bambus', money: 2200 },
+    { name: 'Dima', money: 1400 },
+    { name: 'Váňa', money: 900 },
+  ] },
 ];
 
 function renderTurnajeResults() {
@@ -63,7 +68,7 @@ function renderTurnajeResults() {
       const valueHtml = entry.money != null ?
         '<span class="turnaj-value">' +
           '<span class="turnaj-money">' + entry.money + ' Kč</span>' +
-          '<span class="turnaj-points secondary">' + entry.points + '</span>' +
+          (entry.points != null ? '<span class="turnaj-points secondary">' + entry.points + '</span>' : '') +
         '</span>' :
         (entry.points != null ? '<span class="turnaj-points">' + entry.points + '</span>' : '');
       return '<div class="turnaj-row rank-' + rank + '">' +
