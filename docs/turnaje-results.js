@@ -48,6 +48,11 @@ const turnajeResults = [
     { name: 'Dima', money: 1400 },
     { name: 'Váňa', money: 900 },
   ] },
+  { id: 9, type: 'christmas', results: [
+    { name: 'Krab', money: 4100 },
+    { name: 'Levko', money: 2400 },
+    { name: 'Dima', money: 1600 },
+  ] },
 ];
 
 function renderTurnajeResults() {
@@ -77,8 +82,10 @@ function renderTurnajeResults() {
         valueHtml +
       '</div>';
     }).join('');
-    const cardClass = 'turnaj-card' + (turnajIndex === 0 ? ' latest' : '');
-    const title = turnaj.type === 'sitAndGo' ? 'Sit & Go' : (turnaj.id + '. turnaj');
+    const cardClass = 'turnaj-card' + (turnajIndex === 0 ? ' latest' : '') +
+      (turnaj.type === 'christmas' ? ' christmas' : '');
+    const title = turnaj.type === 'sitAndGo' ? 'Sit & Go' :
+      turnaj.type === 'christmas' ? '🎄 Vánoční turnaj' : (turnaj.id + '. turnaj');
     return '<div class="' + cardClass + '">' +
       '<div class="turnaj-title">' + title + '</div>' +
       rows +

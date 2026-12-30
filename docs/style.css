@@ -548,6 +548,49 @@ a.card { color: var(--text); text-decoration: none; }
     box-shadow: 0 0 16px rgba(255,179,0,0.25), 0 0 40px rgba(255,179,0,0.08);
     animation: glow-pulse 2s ease-in-out infinite;
 }
+/* Christmas card; stays after .latest so it wins while it is also the newest */
+.turnaj-card.christmas {
+    position: relative;
+    padding-top: 24px;
+    background: linear-gradient(135deg, #12301f, #1d1d1d 55%, #3a1416);
+    border-color: #c0392b;
+    box-shadow: 0 0 16px rgba(192,57,43,0.35), 0 0 40px rgba(39,174,96,0.15);
+    animation: none;
+}
+.turnaj-card.christmas .turnaj-row { border-bottom-color: rgba(255,255,255,0.08); }
+/* String of lights: two sets of bulbs twinkling in turns */
+.turnaj-card.christmas::before,
+.turnaj-card.christmas::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 12px;
+    right: 12px;
+    height: 10px;
+    background-size: 64px 10px;
+    background-repeat: round no-repeat;
+    animation: xmas-twinkle 2s ease-in-out infinite;
+    pointer-events: none;
+}
+.turnaj-card.christmas::before {
+    background-image:
+        radial-gradient(circle at 8px 5px, #ff5252 3px, transparent 4px),
+        radial-gradient(circle at 40px 5px, #4caf50 3px, transparent 4px);
+}
+.turnaj-card.christmas::after {
+    background-image:
+        radial-gradient(circle at 24px 5px, #ffb300 3px, transparent 4px),
+        radial-gradient(circle at 56px 5px, #42a5f5 3px, transparent 4px);
+    animation-delay: -1s;
+}
+@keyframes xmas-twinkle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .turnaj-card.christmas::before,
+    .turnaj-card.christmas::after { animation: none; }
+}
 
 /* === Input panel === */
 .input-panel {
